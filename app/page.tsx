@@ -1,16 +1,14 @@
 import Link from "next/link";
 import { CopyEmail } from "@/components/CopyEmail";
 import { EditLink } from "@/components/EditLink";
-import { heading, link, LinkRow, NameHeader, Now, Page, Prose } from "@/components/kit";
+import { heading, link, LinkRow, NameHeader, Page, paragraphs, stagger } from "@/components/kit";
 import { SectionBlock } from "@/components/SectionBlock";
 import { getProfile, getSections } from "@/lib/data";
-import { str } from "@/lib/schema";
 
 export default async function Home() {
   const [profile, sections] = await Promise.all([getProfile(), getSections()]);
-  // One line of the first three whoami facts, so the key details show without a click.
-  const facts = sections.find((s) => s.layout === "facts")?.items ?? [];
-  const summary = facts.slice(0, 3).map((f) => str(f.value).toLowerCase());
+  // Only the first bio paragraph shows here; the rest of the story is on /whoami.
+  const intro = paragraphs(profile.bio)[0] ?? "";
   // Sections show in the order they are stored. Empty ones are skipped.
   const shown = sections.filter((s) => s.home && s.items.length > 0);
   const links = profile.links.filter((l) => !l.href.startsWith("mailto:"));
@@ -18,17 +16,17 @@ export default async function Home() {
   return (
     <Page>
       <section aria-labelledby="top">
-        <NameHeader id="top" name={profile.name} tagline={profile.tagline} />
-        {summary.length > 0 && (
-          <p className="mt-1 font-pixel text-xs leading-relaxed text-muted-foreground">{summary.join(" / ")}</p>
+        <NameHeader id="top" name={profile.name} tagline={profile.tagline} time={false} rise />
+        {intro && (
+          <p className="rise mt-6 max-w-prose text-lg leading-relaxed" style={stagger(2)}>
+            {intro}
+          </p>
         )}
-        <Prose text={profile.bio} className="mt-8 text-lg leading-relaxed" />
-        <p className="mt-4">
+        <p className="rise mt-4" style={stagger(3)}>
           <Link href="/whoami" className={link}>
             More about me
           </Link>
         </p>
-        <Now text={profile.now} className="mt-6" />
       </section>
 
       {shown.map((s) => (
@@ -51,9 +49,9 @@ export default async function Home() {
         <LinkRow links={links} className="mt-6" />
       </section>
 
-      <footer className="mt-24 flex items-baseline justify-between gap-4 border-t border-border pt-6 font-pixel text-xs text-muted-foreground">
+      <footer className="mt-24 flex items-baseline justify-between gap-4 border-t border-border pt-6 text-sm text-muted-foreground">
         <span>&copy; {new Date().getFullYear()} {profile.name.toLowerCase()}. have a nice day.</span>
-        <a href="#top" className="transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <a href="#top" className="transition-colors [@media(hover:hover)]:hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           back to top
         </a>
       </footer>

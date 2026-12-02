@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EditLink } from "@/components/EditLink";
-import { FactList } from "@/components/Entries";
-import { link, LinkRow, NameHeader, Now, Page, Prose } from "@/components/kit";
+import { FactList, LineList } from "@/components/Entries";
+import { link, LinkRow, NameHeader, Page, Prose } from "@/components/kit";
 import { getProfile, getSections } from "@/lib/data";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,6 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function WhoAmI() {
   const [profile, sections] = await Promise.all([getProfile(), getSections()]);
   const facts = sections.find((s) => s.layout === "facts");
+  // The "now" section, shared with the home page, so it is written in one place.
+  const now = sections.find((s) => s.key === "now" && s.items.length > 0);
   const projects = sections.find((s) => s.layout === "projects" && s.items.length > 0);
   const posts = sections.find((s) => s.layout === "posts" && s.items.length > 0);
   const links = profile.links.filter((l) => !l.href.startsWith("mailto:"));
@@ -35,7 +37,14 @@ export default async function WhoAmI() {
       )}
 
       <Prose text={profile.story} className="mt-10 text-lg leading-relaxed" />
-      <Now text={profile.now} className="mt-8" />
+      {now && (
+        <section className="mt-10" aria-labelledby="now-h">
+          <h2 id="now-h" className="mb-3 font-pixel text-sm text-muted-foreground">
+            ~/{now.title}
+          </h2>
+          <LineList items={now.items} />
+        </section>
+      )}
 
       <section className="mt-16 border-t border-border pt-6" aria-labelledby="next-h">
         <h2 id="next-h" className="mb-3 font-pixel text-sm text-muted-foreground">

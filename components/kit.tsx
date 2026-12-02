@@ -8,7 +8,7 @@ import { LocalTime } from "@/components/LocalTime";
 const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 /** Underlined text link. */
-export const link = `underline decoration-border underline-offset-4 transition-colors hover:text-primary hover:decoration-primary ${focus}`;
+export const link = `underline decoration-border underline-offset-4 transition-colors [@media(hover:hover)]:hover:text-primary [@media(hover:hover)]:hover:decoration-primary ${focus}`;
 
 /** Small pixel-font section heading, shown as ~/name. */
 export const heading = "mb-3 font-pixel text-sm text-muted-foreground";
@@ -23,32 +23,44 @@ export const Page = ({ children }: { children: React.ReactNode }) => (
 
 /** The small "< back" link at the top of inner pages. */
 export const BackLink = ({ href, children }: { href: string; children: React.ReactNode }) => (
-  <Link href={href} className={`font-pixel text-sm text-muted-foreground transition-colors hover:text-primary ${focus}`}>
+  <Link href={href} className={`font-pixel text-sm text-muted-foreground transition-colors [@media(hover:hover)]:hover:text-primary ${focus}`}>
     &lt; {children}
   </Link>
 );
 
-/** Your name with the blinking cursor, and the tagline with local time under it. */
-export const NameHeader = ({ name, tagline, id }: { name: string; tagline: string; id?: string }) => (
+/** Sets an element's place in the .rise entrance animation (each step starts 60ms later). */
+export const stagger = (i: number) => ({ "--i": i }) as React.CSSProperties;
+
+interface NameHeaderProps {
+  name: string;
+  tagline: string;
+  id?: string;
+  /** Show the local time after the tagline. */
+  time?: boolean;
+  /** Play the entrance animation (see .rise in globals.css). */
+  rise?: boolean;
+}
+
+/** Your name with the blinking cursor, and the tagline under it. */
+export const NameHeader = ({ name, tagline, id, time = true, rise = false }: NameHeaderProps) => (
   <>
-    <h1 id={id} className="scroll-mt-20 text-3xl font-semibold tracking-tight sm:text-4xl">
+    <h1 id={id} className={`scroll-mt-20 text-3xl font-semibold tracking-tight sm:text-4xl ${rise ? "rise" : ""}`}>
       {name}
       <span className="cursor" aria-hidden="true" />
     </h1>
-    <p className="mt-2 font-pixel text-sm text-muted-foreground">
-      {tagline.toLowerCase()} <LocalTime />
-    </p>
+    {tagline && (
+      <p className={`mt-2 text-base text-muted-foreground ${rise ? "rise" : ""}`} style={rise ? stagger(1) : undefined}>
+        {tagline}
+        {time && (
+          <>
+            {" "}
+            <LocalTime />
+          </>
+        )}
+      </p>
+    )}
   </>
 );
-
-/** The "now" line: what you are working on. Renders nothing when empty. */
-export const Now = ({ text, className = "" }: { text: string; className?: string }) =>
-  text ? (
-    <p className={`max-w-prose text-sm text-muted-foreground ${className}`}>
-      <span className="font-pixel text-foreground">now</span>
-      &nbsp; {text}
-    </p>
-  ) : null;
 
 /** Splits text on blank lines. */
 export const paragraphs = (text: string) => text.split(/\n{2,}/).filter(Boolean);
@@ -74,16 +86,16 @@ export const PrevNext = ({ label, prev, next }: { label: [string, string]; prev?
   <nav aria-label={`More ${label.join(" and ")}`} className="mt-16 grid grid-cols-2 gap-4 border-t border-border pt-6 text-sm">
     {prev ? (
       <Link href={prev.href} className={`group min-w-0 ${focus}`}>
-        <span className="block font-pixel text-xs text-muted-foreground">{label[0]}</span>
-        <span className="block truncate group-hover:text-primary">{prev.title}</span>
+        <span className="block text-sm text-muted-foreground">{label[0]}</span>
+        <span className="block truncate transition-colors [@media(hover:hover)]:group-hover:text-primary">{prev.title}</span>
       </Link>
     ) : (
       <span />
     )}
     {next && (
       <Link href={next.href} className={`group min-w-0 text-right ${focus}`}>
-        <span className="block font-pixel text-xs text-muted-foreground">{label[1]}</span>
-        <span className="block truncate group-hover:text-primary">{next.title}</span>
+        <span className="block text-sm text-muted-foreground">{label[1]}</span>
+        <span className="block truncate transition-colors [@media(hover:hover)]:group-hover:text-primary">{next.title}</span>
       </Link>
     )}
   </nav>

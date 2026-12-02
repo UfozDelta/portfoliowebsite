@@ -31,7 +31,7 @@ html {
     --secondary: 0 0% 96%;
     --secondary-foreground: 0 0% 4%;
     --muted: 0 0% 90%;
-    --muted-foreground: 0 0% 40%;
+    --muted-foreground: 0 0% 32%;
     --accent: 214 100% 40%;
     --accent-foreground: 0 0% 100%;
     --destructive: 0 84% 60%;
@@ -45,6 +45,8 @@ html {
     --chart-4: 0 0% 60%;
     --chart-5: 214 100% 40%;
     --radius: 0px;
+    /* Motion tokens: strong ease-out for anything entering. */
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     color-scheme: light;
   }
 
@@ -62,7 +64,7 @@ html {
       --secondary: 0 0% 10%;
       --secondary-foreground: 0 0% 96%;
       --muted: 0 0% 16%;
-      --muted-foreground: 0 0% 62%;
+      --muted-foreground: 0 0% 70%;
       --accent: 214 100% 68%;
       --accent-foreground: 0 0% 4%;
       --border: 0 0% 16%;
@@ -84,7 +86,7 @@ html {
     --secondary: 0 0% 10%;
     --secondary-foreground: 0 0% 96%;
     --muted: 0 0% 16%;
-    --muted-foreground: 0 0% 62%;
+    --muted-foreground: 0 0% 70%;
     --accent: 214 100% 68%;
     --accent-foreground: 0 0% 4%;
     --border: 0 0% 16%;
@@ -114,7 +116,7 @@ html {
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    background-image: radial-gradient(hsl(var(--foreground) / 0.16) 1px, transparent 1px);
+    background-image: radial-gradient(hsl(var(--foreground) / 0.1) 1px, transparent 1px);
     background-size: 24px 24px;
     -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 20%, transparent 100%);
     mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 20%, transparent 100%);
@@ -141,5 +143,37 @@ html {
     .cursor {
       animation: none;
     }
+  }
+}
+
+/*
+ * Home hero entrance: a quick staggered fade and rise (about 0.46s in total).
+ * Only opacity and transform move, so nothing shifts. The keyframes have no "to",
+ * so every element always ends at its normal style, even if the animation is cut short.
+ * Reduced motion keeps a plain fade and drops the movement.
+ */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rise {
+    animation: rise 280ms var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: fade 200ms ease both;
   }
 }

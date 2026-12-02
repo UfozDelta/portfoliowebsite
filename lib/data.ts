@@ -1,3 +1,4 @@
+import { unstable_rethrow } from "next/navigation"
 import { cache } from "react"
 import { arrange, emptyDoc, layouts, validateDoc, type Item, type LayoutKey, type Section, type SiteDoc } from "@/lib/schema"
 import { readDoc } from "@/lib/store"
@@ -18,6 +19,9 @@ export const loadDoc = cache(async (): Promise<SiteDoc> => {
     }
     return result.value
   } catch (error) {
+    // The Redis client fetches with no-store, which makes Next.js throw an internal signal
+    // to render the page per request. Let that through instead of treating it as a failure.
+    unstable_rethrow(error)
     console.error("Could not read the site document from Redis.", error)
     return emptyDoc
   }

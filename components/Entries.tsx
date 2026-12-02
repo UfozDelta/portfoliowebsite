@@ -18,9 +18,25 @@ const MaybeLink = ({ href, children }: { href?: string; children: React.ReactNod
   )
 
 const Period = ({ value }: { value: string }) =>
-  value ? <span className="shrink-0 font-pixel text-xs text-muted-foreground">{value}</span> : null
+  value ? <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{value}</span> : null
 
-export const RoleList = ({ items }: { items: Item[] }) => (
+/** Short lines, like what you are working on now. */
+export const LineList = ({ items }: { items: Item[] }) => (
+  <ul className="space-y-2 text-[1.05rem] leading-relaxed">
+    {items.map((l) => (
+      <li key={l.id} className="flex gap-3">
+        <span className="select-none text-primary" aria-hidden="true">
+          &gt;
+        </span>
+        <span>
+          <MaybeLink href={str(l.url) || undefined}>{str(l.text)}</MaybeLink>
+        </span>
+      </li>
+    ))}
+  </ul>
+)
+
+export const RoleList =({ items }: { items: Item[] }) => (
   <List>
     {items.map((r) => (
       <li key={r.id} className="border-b border-border py-4">
@@ -33,7 +49,7 @@ export const RoleList = ({ items }: { items: Item[] }) => (
           </span>
           <Period value={str(r.period)} />
         </div>
-        {r.note && <p className="mt-1 text-sm text-muted-foreground">{str(r.note)}</p>}
+        {r.note && <p className="mt-1 text-[0.95rem] leading-relaxed text-muted-foreground">{str(r.note)}</p>}
       </li>
     ))}
   </List>
@@ -50,7 +66,7 @@ export const OrgList = ({ items }: { items: Item[] }) => (
           </span>
           <Period value={str(r.period)} />
         </div>
-        {r.description && <p className="mt-1 text-sm text-muted-foreground">{str(r.description)}</p>}
+        {r.description && <p className="mt-1 text-[0.95rem] leading-relaxed text-muted-foreground">{str(r.description)}</p>}
       </li>
     ))}
   </List>
@@ -66,10 +82,10 @@ export const PublicationList = ({ items }: { items: Item[] }) => (
           </span>
           <Period value={str(p.year)} />
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-1 text-[0.95rem] leading-relaxed text-muted-foreground">
           {[p.authors, p.venue].filter(Boolean).map(str).join(' / ')}
         </p>
-        {p.summary && <p className="mt-1.5 text-sm leading-relaxed">{str(p.summary)}</p>}
+        {p.summary && <p className="mt-1.5 text-[0.95rem] leading-relaxed">{str(p.summary)}</p>}
       </li>
     ))}
   </List>
@@ -81,10 +97,10 @@ export const PostList = ({ items }: { items: Item[] }) => (
       <li key={p.id} className="border-b border-border">
         <Link href={`/blog/${p.id}`} className={rowLink}>
           <div className="flex items-baseline justify-between gap-4">
-            <span className="font-medium group-hover:text-primary">{str(p.title)}</span>
+            <span className="font-medium transition-colors [@media(hover:hover)]:group-hover:text-primary">{str(p.title)}</span>
             <Period value={formatDate(str(p.date))} />
           </div>
-          {p.summary && <p className="mt-1 text-sm text-muted-foreground">{str(p.summary)}</p>}
+          {p.summary && <p className="mt-1 text-[0.95rem] leading-relaxed text-muted-foreground">{str(p.summary)}</p>}
         </Link>
       </li>
     ))}
@@ -97,10 +113,10 @@ export const ProjectList = ({ items }: { items: Item[] }) => (
       <li key={p.id} className="border-b border-border">
         <Link href={`/work/${p.id}`} className={rowLink}>
           <div className="flex items-baseline justify-between gap-4">
-            <span className="font-medium group-hover:text-primary">{str(p.title)}</span>
+            <span className="font-medium transition-colors [@media(hover:hover)]:group-hover:text-primary">{str(p.title)}</span>
             <Period value={str(p.year)} />
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">{str(p.description)}</p>
+          <p className="mt-1 text-[0.95rem] leading-relaxed text-muted-foreground">{str(p.description)}</p>
         </Link>
       </li>
     ))}
@@ -108,10 +124,10 @@ export const ProjectList = ({ items }: { items: Item[] }) => (
 )
 
 export const FactList = ({ items }: { items: Item[] }) => (
-  <dl className="border-t border-border text-sm">
+  <dl className="border-t border-border">
     {items.map((f) => (
       <div key={f.id} className="grid gap-1 border-b border-border py-3 sm:grid-cols-[9rem_1fr] sm:gap-4">
-        <dt className="font-pixel text-xs text-muted-foreground">{str(f.label)}</dt>
+        <dt className="text-muted-foreground">{str(f.label)}</dt>
         <dd>{str(f.value)}</dd>
       </div>
     ))}

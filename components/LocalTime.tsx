@@ -20,5 +20,5 @@ export const LocalTime = () => {
     return () => clearInterval(id)
   }, [])
 
-  return <span>toronto {time || '--:--'}</span>
+  return <span className="whitespace-nowrap tabular-nums">It's {time || '--:--'} here.</span>
 }

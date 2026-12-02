@@ -11,7 +11,6 @@ const fields: { name: Exclude<keyof Profile, 'links'>; label: string; rows?: num
   { name: 'email', label: 'email', max: 200 },
   { name: 'bio', label: 'bio (blank line between paragraphs)', rows: 8, max: 4000 },
   { name: 'story', label: 'whoami story (longer, blank line between paragraphs)', rows: 10, max: 8000 },
-  { name: 'now', label: 'now (what you are working on)', rows: 2, max: 400 },
   { name: 'availability', label: 'availability (contact section)', rows: 2, max: 400 },
 ]
 

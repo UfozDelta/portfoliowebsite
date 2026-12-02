@@ -40,7 +40,7 @@ export default async function PostPage({ params }: { params: Params }) {
 
       <article>
         <h1 className="mt-8 text-3xl font-semibold tracking-tight sm:text-4xl">{str(post.title)}</h1>
-        <p className="mt-2 font-pixel text-xs text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           <time dateTime={str(post.date)}>{formatDate(str(post.date))}</time>
         </p>
         {body ? (

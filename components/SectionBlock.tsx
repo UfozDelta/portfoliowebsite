@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { heading, link } from "@/components/kit";
-import { FactList, OrgList, PostList, ProjectList, PublicationList, RoleList } from "@/components/Entries";
+import { FactList, LineList, OrgList, PostList, ProjectList, PublicationList, RoleList } from "@/components/Entries";
 import type { Item, LayoutKey, Section } from "@/lib/schema";
 
 /** How many posts the home page shows before linking to the full blog. */
@@ -8,6 +8,7 @@ const LATEST_POSTS = 3;
 
 /** Which component draws each layout. Add a layout in lib/schema.ts, then its renderer here. */
 const renderers: Record<LayoutKey, (props: { items: Item[] }) => React.ReactNode> = {
+  list: LineList,
   roles: RoleList,
   orgs: OrgList,
   projects: ProjectList,

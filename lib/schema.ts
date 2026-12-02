@@ -29,7 +29,7 @@ export interface FieldDef {
   options?: string[]
 }
 
-export type LayoutKey = "roles" | "orgs" | "projects" | "posts" | "publications" | "facts"
+export type LayoutKey = "list" | "roles" | "orgs" | "projects" | "posts" | "publications" | "facts"
 
 export interface LayoutDef {
   key: LayoutKey
@@ -48,6 +48,17 @@ export interface LayoutDef {
 }
 
 export const layouts: Record<LayoutKey, LayoutDef> = {
+  list: {
+    key: "list",
+    description: "short lines, each with an optional link (working on now, interests)",
+    singular: "line",
+    titleField: "text",
+    subtitleField: "url",
+    fields: [
+      { name: "text", label: "text", type: "text", required: true, max: 200 },
+      { name: "url", label: "link (optional)", type: "url", max: 300 },
+    ],
+  },
   roles: {
     key: "roles",
     description: "role at organization, with dates (experience, startups)",
@@ -166,7 +177,6 @@ export interface Profile {
   bio: string
   /** The longer text on the whoami page. */
   story: string
-  now: string
   availability: string
   email: string
   links: Link[]
@@ -180,7 +190,7 @@ export interface SiteDoc {
 
 export const emptyDoc: SiteDoc = {
   version: 2,
-  profile: { name: "", tagline: "", bio: "", story: "", now: "", availability: "", email: "", links: [] },
+  profile: { name: "", tagline: "", bio: "", story: "", availability: "", email: "", links: [] },
   sections: [],
 }
 
@@ -192,7 +202,6 @@ const PROFILE_LIMITS: Record<Exclude<keyof Profile, "links">, number> = {
   tagline: 120,
   bio: 4000,
   story: 8000,
-  now: 400,
   availability: 400,
   email: 200,
 }

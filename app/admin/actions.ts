@@ -70,7 +70,6 @@ export async function saveProfile(_prev: FormState, data: FormData): Promise<For
     tagline: text(data, "tagline"),
     bio: String(data.get("bio") ?? ""),
     story: String(data.get("story") ?? ""),
-    now: text(data, "now"),
     availability: text(data, "availability"),
     email: text(data, "email"),
     links: parseLinks(String(data.get("links") ?? "")),

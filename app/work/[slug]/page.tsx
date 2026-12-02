@@ -42,7 +42,7 @@ export default async function ProjectPage({ params }: { params: Params }) {
 
       <h1 className="mt-8 text-3xl font-semibold tracking-tight sm:text-4xl">{str(project.title)}</h1>
       {(project.year || project.status) && (
-        <p className="mt-2 font-pixel text-xs text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           {[project.year, project.status].filter(Boolean).join(" / ")}
         </p>
       )}
