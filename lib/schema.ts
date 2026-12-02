@@ -92,7 +92,7 @@ export const layouts: Record<LayoutKey, LayoutDef> = {
     description: "projects, each with its own page at /work/address",
     singular: "project",
     titleField: "title",
-    subtitleField: "year",
+    subtitleField: "period",
     editableId: true,
     idLabel: "address (the page URL, like /work/this-part)",
     fields: [
@@ -101,7 +101,7 @@ export const layouts: Record<LayoutKey, LayoutDef> = {
       { name: "tech", label: "tech, separated by commas", type: "tags", max: 12 },
       { name: "github", label: "repo link (optional)", type: "url", max: 300 },
       { name: "demo", label: "live demo link (optional)", type: "url", max: 300 },
-      { name: "year", label: "year (optional)", type: "number", max: 4 },
+      { name: "period", label: "dates, optional (for example Jun to Aug 2025, or 2025)", type: "text", max: 40 },
       { name: "status", label: "status (optional)", type: "select", options: ["live", "archived"], max: 10 },
       { name: "body", label: "write-up (plain text, blank line between paragraphs)", type: "textarea", max: 20000 },
     ],

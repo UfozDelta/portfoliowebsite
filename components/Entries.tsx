@@ -114,7 +114,7 @@ export const ProjectList = ({ items }: { items: Item[] }) => (
         <Link href={`/work/${p.id}`} className={rowLink}>
           <div className="flex items-baseline justify-between gap-4">
             <span className="font-medium transition-colors [@media(hover:hover)]:group-hover:text-primary">{str(p.title)}</span>
-            <Period value={str(p.year)} />
+            <Period value={str(p.period)} />
           </div>
           <p className="mt-1 text-[0.95rem] leading-relaxed text-muted-foreground">{str(p.description)}</p>
         </Link>

@@ -41,9 +41,9 @@ export default async function ProjectPage({ params }: { params: Params }) {
       <BackLink href={`/#${project.section}`}>back to projects</BackLink>
 
       <h1 className="mt-8 text-3xl font-semibold tracking-tight sm:text-4xl">{str(project.title)}</h1>
-      {(project.year || project.status) && (
+      {(project.period || project.status) && (
         <p className="mt-2 text-sm text-muted-foreground">
-          {[project.year, project.status].filter(Boolean).join(" / ")}
+          {[project.period, project.status].filter(Boolean).join(" / ")}
         </p>
       )}
       <p className="mt-4 max-w-prose text-lg leading-relaxed text-muted-foreground">{str(project.description)}</p>

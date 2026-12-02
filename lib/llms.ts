@@ -58,7 +58,7 @@ const render: Record<LayoutKey, Renderer> = {
       `${link(i.title, page)}: ${join([
         sentence(esc(i.description)),
         i.tech && `Tech: ${esc(i.tech)}.`,
-        (i.year || i.status) && `${join([str(i.year), str(i.status)], ", ")}.`,
+        (i.period || i.status) && `${join([esc(i.period), str(i.status)], ", ")}.`,
         i.github && `Repo: ${url(str(i.github))}`,
         i.demo && `Demo: ${url(str(i.demo))}`,
       ])}`,
