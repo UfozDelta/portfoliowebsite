@@ -51,9 +51,14 @@ export default async function Home() {
 
       <footer className="mt-24 flex items-baseline justify-between gap-4 border-t border-border pt-6 text-sm text-muted-foreground">
         <span>&copy; {new Date().getFullYear()} {profile.name.toLowerCase()}. have a nice day.</span>
-        <a href="#top" className="transition-colors [@media(hover:hover)]:hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          back to top
-        </a>
+        <span className="flex gap-4">
+          <a href="/llms.txt" className="transition-colors [@media(hover:hover)]:hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            llms.txt
+          </a>
+          <a href="#top" className="transition-colors [@media(hover:hover)]:hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            back to top
+          </a>
+        </span>
       </footer>
       <EditLink href="/admin" label="edit site" />
     </Page>

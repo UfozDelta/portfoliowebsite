@@ -54,6 +54,8 @@ export default async function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {/* Plain-text copy of the site for LLMs and agents. */}
+        <link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt" />
       </head>
       <body
         className={`${GeistSans.variable} ${GeistMono.variable} ${GeistPixelSquare.variable}`}
