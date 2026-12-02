@@ -1,91 +1,72 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { EditLink } from "@/components/EditLink";
-import { LocalTime } from "@/components/LocalTime";
-import { getItems, getSettings } from "@/lib/data";
-import { EMAIL, links } from "@/lib/projects";
+import { FactList } from "@/components/Entries";
+import { link, LinkRow, NameHeader, Now, Page, Prose } from "@/components/kit";
+import { getProfile, getSections } from "@/lib/data";
 
-export const metadata: Metadata = {
-  title: "Who am I",
-  description: "Who Maksym Syagrovskyy is, what he studies, and what he builds.",
-  alternates: { canonical: "/whoami" },
-};
-
-const linkClass =
-  "underline decoration-border underline-offset-4 transition-colors hover:text-primary hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+export async function generateMetadata(): Promise<Metadata> {
+  const profile = await getProfile();
+  return {
+    title: "Who am I",
+    description: `Who ${profile.name} is, what they study, and what they build.`,
+    alternates: { canonical: "/whoami" },
+  };
+}
 
 export default async function WhoAmI() {
-  const [settings, facts] = await Promise.all([getSettings(), getItems("facts")]);
-  const paragraphs = settings.story.split(/\n{2,}/).filter(Boolean);
+  const [profile, sections] = await Promise.all([getProfile(), getSections()]);
+  const facts = sections.find((s) => s.layout === "facts");
+  const projects = sections.find((s) => s.layout === "projects" && s.items.length > 0);
+  const posts = sections.find((s) => s.layout === "posts" && s.items.length > 0);
+  const links = profile.links.filter((l) => !l.href.startsWith("mailto:"));
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 pb-24 pt-14 sm:pt-20">
-      <p className="font-pixel text-sm text-muted-foreground">
+    <Page>
+      <p className="mb-4 font-pixel text-sm text-muted-foreground">
         <span className="text-primary" aria-hidden="true">$ </span>whoami
       </p>
-      <h1 className="mt-4 text-3xl font-semibold tracking-tight sm:text-4xl">
-        Maksym Syagrovskyy<span className="cursor" aria-hidden="true" />
-      </h1>
-      <p className="mt-2 font-pixel text-sm text-muted-foreground">
-        {settings.tagline.toLowerCase()} <LocalTime />
-      </p>
+      <NameHeader name={profile.name} tagline={profile.tagline} />
 
-      {facts.length > 0 && (
-        <dl className="mt-10 border-t border-border text-sm">
-          {facts.map((f) => (
-            <div key={f.id} className="grid gap-1 border-b border-border py-3 sm:grid-cols-[9rem_1fr] sm:gap-4">
-              <dt className="font-pixel text-xs text-muted-foreground">{String(f.label)}</dt>
-              <dd>{String(f.value)}</dd>
-            </div>
-          ))}
-        </dl>
+      {facts && facts.items.length > 0 && (
+        <div className="mt-10">
+          <FactList items={facts.items} />
+        </div>
       )}
 
-      <div className="mt-10 max-w-prose space-y-4 text-lg leading-relaxed">
-        {paragraphs.map((p) => (
-          <p key={p.slice(0, 24)}>{p}</p>
-        ))}
-      </div>
-
-      {settings.now && (
-        <p className="mt-8 max-w-prose text-sm text-muted-foreground">
-          <span className="font-pixel text-foreground">now</span>
-          &nbsp; {settings.now}
-        </p>
-      )}
+      <Prose text={profile.story} className="mt-10 text-lg leading-relaxed" />
+      <Now text={profile.now} className="mt-8" />
 
       <section className="mt-16 border-t border-border pt-6" aria-labelledby="next-h">
         <h2 id="next-h" className="mb-3 font-pixel text-sm text-muted-foreground">
           next
         </h2>
         <ul className="flex flex-wrap gap-x-6 gap-y-2">
-          <li>
-            <Link href="/#projects" className={linkClass}>
-              See the projects
-            </Link>
-          </li>
-          <li>
-            <Link href="/blog" className={linkClass}>
-              Read the blog
-            </Link>
-          </li>
-          <li>
-            <a href={`mailto:${EMAIL}`} className={linkClass}>
-              Email me
-            </a>
-          </li>
-          {links
-            .filter((l) => l.label !== "Email")
-            .map((l) => (
-              <li key={l.label}>
-                <a href={l.href} target="_blank" rel="noopener noreferrer" className={linkClass}>
-                  {l.label}
-                </a>
-              </li>
-            ))}
+          {projects && (
+            <li>
+              <Link href={`/#${projects.key}`} className={link}>
+                See the {projects.title}
+              </Link>
+            </li>
+          )}
+          {posts && (
+            <li>
+              <Link href="/blog" className={link}>
+                Read the {posts.title}
+              </Link>
+            </li>
+          )}
+          {profile.email && (
+            <li>
+              <a href={`mailto:${profile.email}`} className={link}>
+                Email me
+              </a>
+            </li>
+          )}
         </ul>
+        <LinkRow links={links} className="mt-2" />
       </section>
-      <EditLink href="/admin" label="edit whoami" />
-    </main>
+      <EditLink href={facts ? `/admin#${facts.key}` : "/admin"} label="edit whoami" />
+    </Page>
   );
 }

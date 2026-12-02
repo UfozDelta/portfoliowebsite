@@ -1,76 +1,70 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EditLink } from "@/components/EditLink";
+import { BackLink, link, Page, PrevNext, Prose } from "@/components/kit";
 import { getProjects } from "@/lib/data";
+import { str, type Item } from "@/lib/schema";
 
 type Params = Promise<{ slug: string }>;
 
-const linkClass =
-  "underline decoration-border underline-offset-4 transition-colors hover:text-primary hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const neighbor = (p?: Item) => (p ? { href: `/work/${p.id}`, title: str(p.title) } : undefined);
 
 export async function generateStaticParams() {
-  return (await getProjects()).map((p) => ({ slug: p.slug }));
+  return (await getProjects()).map((p) => ({ slug: p.id }));
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params;
-  const project = (await getProjects()).find((p) => p.slug === slug);
+  const project = (await getProjects()).find((p) => p.id === slug);
   if (!project) return {};
   return {
-    title: project.title,
-    description: project.description,
-    alternates: { canonical: `/work/${project.slug}` },
+    title: str(project.title),
+    description: str(project.description),
+    alternates: { canonical: `/work/${project.id}` },
   };
 }
 
 export default async function ProjectPage({ params }: { params: Params }) {
   const { slug } = await params;
   const projects = await getProjects();
-  const project = projects.find((p) => p.slug === slug);
-  if (!project) notFound();
+  const i = projects.findIndex((p) => p.id === slug);
+  if (i < 0) notFound();
 
-  const i = projects.indexOf(project);
-  const prev = projects[i - 1];
-  const next = projects[i + 1];
-  const paragraphs = project.body.split(/\n{2,}/).filter(Boolean);
+  const project = projects[i];
+  const tech = Array.isArray(project.tech) ? project.tech : [];
+  const github = str(project.github);
+  const demo = str(project.demo);
+  const body = str(project.body);
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 pb-24 pt-14 sm:pt-20">
-      <Link
-        href="/#projects"
-        className="font-pixel text-sm text-muted-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        &lt; back to projects
-      </Link>
+    <Page>
+      <BackLink href={`/#${project.section}`}>back to projects</BackLink>
 
-      <h1 className="mt-8 text-3xl font-semibold tracking-tight sm:text-4xl">{project.title}</h1>
+      <h1 className="mt-8 text-3xl font-semibold tracking-tight sm:text-4xl">{str(project.title)}</h1>
       {(project.year || project.status) && (
         <p className="mt-2 font-pixel text-xs text-muted-foreground">
           {[project.year, project.status].filter(Boolean).join(" / ")}
         </p>
       )}
-      <p className="mt-4 max-w-prose text-lg leading-relaxed text-muted-foreground">
-        {project.description}
-      </p>
+      <p className="mt-4 max-w-prose text-lg leading-relaxed text-muted-foreground">{str(project.description)}</p>
 
       <ul className="mt-8 flex flex-wrap gap-2">
-        {project.tech.map((t) => (
+        {tech.map((t) => (
           <li key={t} className="border border-border px-2 py-0.5 font-pixel text-xs">
             {t.toLowerCase()}
           </li>
         ))}
       </ul>
 
-      {(project.github || project.demo) && (
+      {(github || demo) && (
         <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
-          {project.github && (
-            <a href={project.github} target="_blank" rel="noopener noreferrer" className={linkClass}>
+          {github && (
+            <a href={github} target="_blank" rel="noopener noreferrer" className={link}>
               View source on GitHub
             </a>
           )}
-          {project.demo && (
-            <a href={project.demo} target="_blank" rel="noopener noreferrer" className={linkClass}>
+          {demo && (
+            <a href={demo} target="_blank" rel="noopener noreferrer" className={link}>
               Open the live demo
             </a>
           )}
@@ -79,38 +73,15 @@ export default async function ProjectPage({ params }: { params: Params }) {
 
       <section className="mt-16 border-t border-border pt-6">
         <h2 className="font-pixel text-sm text-muted-foreground">write-up</h2>
-        {paragraphs.length > 0 ? (
-          <div className="mt-4 max-w-prose space-y-4 leading-relaxed">
-            {paragraphs.map((p) => (
-              <p key={p.slice(0, 32)} className="whitespace-pre-line">
-                {p}
-              </p>
-            ))}
-          </div>
+        {body ? (
+          <Prose text={body} keepLines className="mt-4 leading-relaxed" />
         ) : (
-          <p className="mt-3 text-muted-foreground">
-            The write-up for {project.title} isn&apos;t published yet.
-          </p>
+          <p className="mt-3 text-muted-foreground">The write-up for {str(project.title)} isn&apos;t published yet.</p>
         )}
       </section>
 
-      <nav aria-label="More projects" className="mt-16 grid grid-cols-2 gap-4 border-t border-border pt-6 text-sm">
-        {prev ? (
-          <Link href={`/work/${prev.slug}`} className="group min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <span className="block font-pixel text-xs text-muted-foreground">previous</span>
-            <span className="block truncate group-hover:text-primary">{prev.title}</span>
-          </Link>
-        ) : (
-          <span />
-        )}
-        {next && (
-          <Link href={`/work/${next.slug}`} className="group min-w-0 text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <span className="block font-pixel text-xs text-muted-foreground">next</span>
-            <span className="block truncate group-hover:text-primary">{next.title}</span>
-          </Link>
-        )}
-      </nav>
-      <EditLink href={`/admin/projects/${project.slug}`} label="edit project" />
-    </main>
+      <PrevNext label={["previous", "next"]} prev={neighbor(projects[i - 1])} next={neighbor(projects[i + 1])} />
+      <EditLink href={`/admin/c/${project.section}/${project.id}`} label="edit project" />
+    </Page>
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { EMAIL, links, RESUME_URL } from '@/lib/projects'
+import type { Link } from '@/lib/schema'
 import { applyTheme, getTheme, nextTheme } from '@/lib/theme'
 
 interface Entry {
@@ -16,11 +16,15 @@ interface Entry {
 interface PaletteProps {
   projects: { slug: string; title: string }[]
   posts: { id: string; title: string }[]
-  /** Section anchors that currently have something to show. */
-  sections: { label: string; hash: string }[]
+  /** Sections marked for the menu that currently have something to show. */
+  sections: { label: string; href: string }[]
+  email: string
+  links: Link[]
 }
 
-export const CommandPalette = ({ projects, posts, sections }: PaletteProps) => {
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+
+export const CommandPalette = ({ projects, posts, sections, email, links }: PaletteProps) => {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -34,37 +38,36 @@ export const CommandPalette = ({ projects, posts, sections }: PaletteProps) => {
     return [
       { label: 'Home', hint: '/', run: go('/') },
       { label: 'Who am I', hint: '/whoami', run: go('/whoami') },
-      { label: 'Projects', hint: '/#projects', run: go('/#projects') },
-      ...sections.map((s) => ({ label: s.label, hint: `/#${s.hash}`, run: go(`/#${s.hash}`) })),
+      ...sections.map((s) => ({ label: capitalize(s.label), hint: s.href, run: go(s.href) })),
       { label: 'Contact', hint: '/#contact', run: go('/#contact') },
-      ...(posts.length > 0 ? [{ label: 'All blog posts', hint: '/blog', run: go('/blog') }] : []),
       ...projects.map((p) => ({ label: p.title, hint: `/work/${p.slug}`, run: go(`/work/${p.slug}`) })),
       ...posts.map((p) => ({ label: p.title, hint: `/blog/${p.id}`, run: go(`/blog/${p.id}`) })),
-      ...(RESUME_URL
-        ? [{ label: 'Resume', hint: 'pdf', run: () => window.open(RESUME_URL, '_blank', 'noopener') }]
-        : []),
       ...links.map((l) => ({
         label: l.label,
         hint: l.href.replace(/^mailto:/, ''),
         run: () => window.open(l.href, l.href.startsWith('mailto:') ? '_self' : '_blank', 'noopener'),
       })),
-      {
-        label: 'Copy email',
-        hint: EMAIL,
-        keepOpen: true,
-        run: () => {
-          navigator.clipboard
-            ?.writeText(EMAIL)
-            .then(() => {
-              setCopied(true)
-              setTimeout(() => setCopied(false), 1500)
-            })
-            .catch(() => {})
-        },
-      },
+      ...(email
+        ? [
+            {
+              label: 'Copy email',
+              hint: email,
+              keepOpen: true,
+              run: () => {
+                navigator.clipboard
+                  ?.writeText(email)
+                  .then(() => {
+                    setCopied(true)
+                    setTimeout(() => setCopied(false), 1500)
+                  })
+                  .catch(() => {})
+              },
+            },
+          ]
+        : []),
       { label: 'Switch theme', hint: 'system / light / dark', keepOpen: true, run: () => applyTheme(nextTheme(getTheme())) },
     ]
-  }, [router, projects, posts, sections])
+  }, [router, projects, posts, sections, email, links])
 
   const results = entries.filter((e) => e.label.toLowerCase().includes(query.toLowerCase()))
 

@@ -1,23 +1,30 @@
 'use client'
 
 import { useActionState } from 'react'
-import { saveItem } from '@/app/admin/collection-actions'
-import type { FormState } from '@/app/admin/actions'
-import type { CollectionDef, Item } from '@/lib/collections'
+import { saveItem, type FormState } from '@/app/admin/actions'
+import { str, type Item, type LayoutDef } from '@/lib/schema'
 import { button, input, label } from './styles'
 
-export const ItemForm = ({ def, item, isNew }: { def: CollectionDef; item?: Item; isNew: boolean }) => {
+interface ItemFormProps {
+  sectionKey: string
+  layout: LayoutDef
+  item?: Item
+  isNew: boolean
+}
+
+/** One form for every layout: the fields come from the layout's definition in lib/schema.ts. */
+export const ItemForm = ({ sectionKey, layout, item, isNew }: ItemFormProps) => {
   const [state, action, pending] = useActionState<FormState, FormData>(saveItem, {})
 
   return (
     <form action={action} className="mt-8 space-y-5">
-      <input type="hidden" name="collection" value={def.key} />
+      <input type="hidden" name="section" value={sectionKey} />
       <input type="hidden" name="isNew" value={isNew ? '1' : '0'} />
-      {!def.editableId && <input type="hidden" name="id" value={item?.id ?? ''} />}
+      {!layout.editableId && <input type="hidden" name="id" value={item?.id ?? ''} />}
 
-      {def.editableId && (
+      {layout.editableId && (
         <div>
-          <label htmlFor="id" className={label}>address (the page URL, like /blog/this-part)</label>
+          <label htmlFor="id" className={label}>{layout.idLabel ?? 'address'}</label>
           <input
             id="id"
             name="id"
@@ -32,9 +39,9 @@ export const ItemForm = ({ def, item, isNew }: { def: CollectionDef; item?: Item
         </div>
       )}
 
-      {def.fields.map((f) => {
+      {layout.fields.map((f) => {
         const value = item?.[f.name]
-        const common = { id: f.name, name: f.name, required: f.required, defaultValue: value === undefined ? undefined : String(value) }
+        const common = { id: f.name, name: f.name, required: f.required, defaultValue: value === undefined ? undefined : str(value) }
         return (
           <div key={f.name}>
             <label htmlFor={f.name} className={label}>{f.label}</label>
@@ -44,13 +51,21 @@ export const ItemForm = ({ def, item, isNew }: { def: CollectionDef; item?: Item
               <input {...common} type="number" inputMode="numeric" min={1900} max={2100} className={input} />
             ) : f.type === 'date' ? (
               <input {...common} type="date" className={input} />
+            ) : f.type === 'select' ? (
+              <select {...common} defaultValue={common.defaultValue ?? ''} className={input}>
+                {!f.required && <option value="">none</option>}
+                {f.options?.map((o) => (
+                  <option key={o} value={o}>{o}</option>
+                ))}
+              </select>
             ) : (
               <input
                 {...common}
                 type={f.type === 'url' ? 'url' : 'text'}
                 inputMode={f.type === 'url' ? 'url' : undefined}
                 autoCapitalize={f.type === 'url' ? 'none' : undefined}
-                maxLength={f.max}
+                maxLength={f.type === 'tags' ? undefined : f.max}
+                placeholder={f.type === 'tags' ? 'Python, Next.js, PostgreSQL' : undefined}
                 className={input}
               />
             )}
@@ -66,7 +81,7 @@ export const ItemForm = ({ def, item, isNew }: { def: CollectionDef; item?: Item
       {state.error && <p role="alert" className="text-sm text-destructive">{state.error}</p>}
 
       <button type="submit" disabled={pending} className={button}>
-        {pending ? 'Saving...' : isNew ? `Add ${def.singular}` : 'Save changes'}
+        {pending ? 'Saving...' : isNew ? `Add ${layout.singular}` : 'Save changes'}
       </button>
     </form>
   )

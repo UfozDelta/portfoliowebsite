@@ -1,12 +1,12 @@
 "use server"
 
+import { randomUUID } from "node:crypto"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { checkPassword, endSession, requireAdmin, startSession } from "@/lib/auth"
-import { loadDoc, type SiteSettings } from "@/lib/data"
-import type { Project } from "@/lib/projects"
+import { loadDoc } from "@/lib/data"
+import { layoutKeys, layouts, validateDoc, validateItem, validateProfile, type LayoutKey, type SiteDoc } from "@/lib/schema"
 import { hasDb, writeDoc } from "@/lib/store"
-import { isHttpUrl, isSlug, splitTech } from "@/lib/validate"
 
 export interface FormState {
   error?: string
@@ -17,8 +17,23 @@ const NO_STORE = "Redis is not connected, so nothing can be saved."
 
 const text = (data: FormData, key: string) => String(data.get(key) ?? "").trim()
 
-/** Everything public reads from the store, so refresh all of it after a write. */
-const refresh = () => revalidatePath("/", "layout")
+/**
+ * Loads the document, applies a change, checks the whole result and saves it.
+ * `change` returns an error message to stop without saving.
+ */
+async function mutate(change: (doc: SiteDoc) => string | void): Promise<FormState> {
+  await requireAdmin()
+  if (!hasDb) return { error: NO_STORE }
+  const doc = structuredClone(await loadDoc())
+  const problem = change(doc)
+  if (problem) return { error: problem }
+  const checked = validateDoc(doc)
+  if (!checked.ok) return { error: checked.error }
+  await writeDoc(checked.value)
+  // Everything public reads from the one document, so refresh all of it.
+  revalidatePath("/", "layout")
+  return { saved: true }
+}
 
 export async function login(_prev: FormState, data: FormData): Promise<FormState> {
   if (!checkPassword(String(data.get("password") ?? ""))) {
@@ -35,110 +50,152 @@ export async function logout() {
   redirect("/admin/login")
 }
 
-export async function saveProject(_prev: FormState, data: FormData): Promise<FormState> {
-  await requireAdmin()
-  if (!hasDb) return { error: NO_STORE }
+/* ---------- profile ---------- */
 
-  const slug = text(data, "slug")
-  const title = text(data, "title")
-  const description = text(data, "description")
-  const github = text(data, "github")
-  const demo = text(data, "demo")
-  const yearRaw = text(data, "year")
-  const status = text(data, "status")
-  const body = String(data.get("body") ?? "").replace(/\r\n/g, "\n").trim()
-  const tech = splitTech(text(data, "tech"))
-  const visible = data.get("visible") === "on"
-  const isNew = data.get("isNew") === "1"
-
-  if (!isSlug(slug)) return { error: "Slug can use lowercase letters, numbers and single hyphens (60 characters max)." }
-  if (!title || title.length > 80) return { error: "Title is required and must be 80 characters or fewer." }
-  if (!description || description.length > 300) return { error: "Description is required and must be 300 characters or fewer." }
-  if (github && !isHttpUrl(github)) return { error: "Repo link must start with http:// or https://." }
-  if (demo && !isHttpUrl(demo)) return { error: "Demo link must start with http:// or https://." }
-  if (status && status !== "live" && status !== "archived") return { error: "Status must be live or archived." }
-  if (tech.length > 12 || tech.some((t) => t.length > 30)) return { error: "Use at most 12 tech tags, each 30 characters or fewer." }
-  if (body.length > 20000) return { error: "Write-up is limited to 20,000 characters." }
-  const year = yearRaw ? Number(yearRaw) : undefined
-  if (year !== undefined && (!Number.isInteger(year) || year < 1990 || year > 2100)) return { error: "Year must be a four-digit year." }
-
-  const project: Project = {
-    slug,
-    title,
-    description,
-    tech,
-    github: github || undefined,
-    demo: demo || undefined,
-    year,
-    status: (status || undefined) as Project["status"],
-    body,
-    visible,
-  }
-
-  const doc = await loadDoc()
-  const index = doc.projects.findIndex((p) => p.slug === slug)
-  if (isNew && index >= 0) return { error: `A project with the slug "${slug}" already exists.` }
-  if (index >= 0) doc.projects[index] = project
-  else doc.projects.push(project)
-
-  await writeDoc(doc)
-  refresh()
-  redirect("/admin")
+/** Links are typed one per line as "Label | https://...". */
+function parseLinks(raw: string) {
+  return raw
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [label, ...rest] = line.split("|")
+      return { label: label.trim(), href: rest.join("|").trim() }
+    })
 }
 
-export async function deleteProject(slug: string, _data?: FormData) {
-  await requireAdmin()
-  if (!hasDb) return
-  const doc = await loadDoc()
-  doc.projects = doc.projects.filter((p) => p.slug !== slug)
-  await writeDoc(doc)
-  refresh()
-  redirect("/admin")
-}
-
-export async function setVisible(slug: string, visible: boolean, _data?: FormData) {
-  await requireAdmin()
-  if (!hasDb) return
-  const doc = await loadDoc()
-  const project = doc.projects.find((p) => p.slug === slug)
-  if (!project) return
-  project.visible = visible
-  await writeDoc(doc)
-  refresh()
-}
-
-export async function moveProject(slug: string, direction: "up" | "down", _data?: FormData) {
-  await requireAdmin()
-  if (!hasDb) return
-  const doc = await loadDoc()
-  const from = doc.projects.findIndex((p) => p.slug === slug)
-  const to = direction === "up" ? from - 1 : from + 1
-  if (from < 0 || to < 0 || to >= doc.projects.length) return
-  ;[doc.projects[from], doc.projects[to]] = [doc.projects[to], doc.projects[from]]
-  await writeDoc(doc)
-  refresh()
-}
-
-export async function saveSettings(_prev: FormState, data: FormData): Promise<FormState> {
-  await requireAdmin()
-  if (!hasDb) return { error: NO_STORE }
-
-  const next: SiteSettings = {
+export async function saveProfile(_prev: FormState, data: FormData): Promise<FormState> {
+  const result = validateProfile({
+    name: text(data, "name"),
     tagline: text(data, "tagline"),
-    bio: String(data.get("bio") ?? "").replace(/\r\n/g, "\n").trim(),
-    story: String(data.get("story") ?? "").replace(/\r\n/g, "\n").trim(),
+    bio: String(data.get("bio") ?? ""),
+    story: String(data.get("story") ?? ""),
     now: text(data, "now"),
     availability: text(data, "availability"),
-  }
-  if (next.tagline.length > 120) return { error: "Tagline must be 120 characters or fewer." }
-  if (next.bio.length > 4000) return { error: "Bio is limited to 4,000 characters." }
-  if (next.story.length > 8000) return { error: "Story is limited to 8,000 characters." }
-  if (next.now.length > 400 || next.availability.length > 400) return { error: "Now and availability are limited to 400 characters." }
+    email: text(data, "email"),
+    links: parseLinks(String(data.get("links") ?? "")),
+  })
+  if (!result.ok) return { error: result.error }
+  return mutate((doc) => {
+    doc.profile = result.value
+  })
+}
 
+/* ---------- sections ---------- */
+
+export async function addSection(_prev: FormState, data: FormData): Promise<FormState> {
+  const title = text(data, "title")
+  const layout = text(data, "layout") as LayoutKey
+  const key = text(data, "key") || title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+  if (!layoutKeys.includes(layout)) return { error: "Pick a layout." }
+  const result = await mutate((doc) => {
+    if (doc.sections.some((s) => s.key === key)) return `A section with the key "${key}" already exists.`
+    doc.sections.push({ key, title, layout, home: true, menu: true, items: [] })
+  })
+  return result.error ? result : { saved: true }
+}
+
+export async function updateSection(_prev: FormState, data: FormData): Promise<FormState> {
+  const key = text(data, "key")
+  return mutate((doc) => {
+    const section = doc.sections.find((s) => s.key === key)
+    if (!section) return "That section no longer exists."
+    section.title = text(data, "title")
+    section.home = data.get("home") === "on"
+    section.menu = data.get("menu") === "on"
+  })
+}
+
+export async function moveSection(key: string, direction: "up" | "down", _data?: FormData) {
+  await mutate((doc) => {
+    const from = doc.sections.findIndex((s) => s.key === key)
+    const to = direction === "up" ? from - 1 : from + 1
+    if (from < 0 || to < 0 || to >= doc.sections.length) return "Can't move further."
+    ;[doc.sections[from], doc.sections[to]] = [doc.sections[to], doc.sections[from]]
+  })
+}
+
+export async function deleteSection(key: string, _data?: FormData) {
+  await mutate((doc) => {
+    doc.sections = doc.sections.filter((s) => s.key !== key)
+  })
+}
+
+/* ---------- entries ---------- */
+
+export async function saveItem(_prev: FormState, data: FormData): Promise<FormState> {
+  const sectionKey = text(data, "section")
+  const isNew = data.get("isNew") === "1"
   const doc = await loadDoc()
-  // An empty field goes back to the default instead of showing a blank.
-  doc.settings = Object.fromEntries(Object.entries(next).filter(([, value]) => value !== ""))
-  await writeDoc(doc)
-  refresh()
-  return { saved: true }
+  const section = doc.sections.find((s) => s.key === sectionKey)
+  if (!section) return { error: "That section no longer exists." }
+  const layout = layouts[section.layout]
+
+  const values: Record<string, string> = {}
+  for (const f of layout.fields) values[f.name] = String(data.get(f.name) ?? "")
+  const id = layout.editableId ? text(data, "id") : isNew ? randomUUID().slice(0, 8) : text(data, "id")
+
+  const result = validateItem(layout, values, id, data.get("visible") === "on")
+  if (!result.ok) return { error: result.error }
+  const item = result.value
+
+  const saved = await mutate((d) => {
+    const items = d.sections.find((s) => s.key === sectionKey)?.items
+    if (!items) return "That section no longer exists."
+    const index = items.findIndex((i) => i.id === item.id)
+    if (isNew && index >= 0) return `An entry with the address "${item.id}" already exists.`
+    if (index >= 0) items[index] = item
+    else items.push(item)
+  })
+  if (saved.error) return saved
+  redirect("/admin")
+}
+
+function withItems(sectionKey: string, change: (items: SiteDoc["sections"][number]["items"]) => string | void) {
+  return mutate((doc) => {
+    const section = doc.sections.find((s) => s.key === sectionKey)
+    if (!section) return "That section no longer exists."
+    return change(section.items)
+  })
+}
+
+export async function deleteItem(sectionKey: string, id: string, _data?: FormData) {
+  await withItems(sectionKey, (items) => {
+    const index = items.findIndex((i) => i.id === id)
+    if (index >= 0) items.splice(index, 1)
+  })
+  redirect("/admin")
+}
+
+export async function setItemVisible(sectionKey: string, id: string, visible: boolean, _data?: FormData) {
+  await withItems(sectionKey, (items) => {
+    const item = items.find((i) => i.id === id)
+    if (item) item.visible = visible
+  })
+}
+
+export async function moveItem(sectionKey: string, id: string, direction: "up" | "down", _data?: FormData) {
+  await withItems(sectionKey, (items) => {
+    const from = items.findIndex((i) => i.id === id)
+    const to = direction === "up" ? from - 1 : from + 1
+    if (from < 0 || to < 0 || to >= items.length) return "Can't move further."
+    ;[items[from], items[to]] = [items[to], items[from]]
+  })
+}
+
+/* ---------- whole document ---------- */
+
+export async function saveJson(_prev: FormState, data: FormData): Promise<FormState> {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(String(data.get("json") ?? ""))
+  } catch (error) {
+    return { error: `That is not valid JSON: ${(error as Error).message}` }
+  }
+  const checked = validateDoc(parsed)
+  if (!checked.ok) return { error: checked.error }
+  return mutate((doc) => {
+    doc.profile = checked.value.profile
+    doc.sections = checked.value.sections
+  })
 }

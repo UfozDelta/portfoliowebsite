@@ -22,13 +22,17 @@ const token = pick([
   "UPSTASH_REDIS_REST_TOKEN",
 ])
 
-/** The site works without a store (it falls back to the built-in content); the admin needs one. */
+/** All content lives in Redis. Without it the site has nothing to show and the admin cannot save. */
 export const hasDb = Boolean(url && token)
 
 const redis = hasDb ? new Redis({ url: url as string, token: token as string }) : null
 
-/** Everything editable lives in one JSON document under one key. */
-const KEY = "portfolio:site"
+/**
+ * The whole site (profile, sections and their entries) is one JSON document under one key.
+ * The shape is described in lib/schema.ts. The old v1 document is left untouched under
+ * "portfolio:site" as a backup.
+ */
+const KEY = "portfolio:site:v2"
 
 export async function readDoc<T>(): Promise<T | null> {
   if (!redis) return null
