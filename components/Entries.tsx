@@ -18,7 +18,7 @@ const MaybeLink = ({ href, children }: { href?: string; children: React.ReactNod
   )
 
 const Period = ({ value }: { value: string }) =>
-  value ? <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{value}</span> : null
+  value ? <span className="shrink-0 text-sm tabular-nums text-muted-foreground transition-colors duration-150 [@media(hover:hover)]:group-hover:text-primary">{value}</span> : null
 
 /** Short lines, like what you are working on now. */
 export const LineList = ({ items }: { items: Item[] }) => (
@@ -97,7 +97,7 @@ export const PostList = ({ items }: { items: Item[] }) => (
       <li key={p.id} className="border-b border-border">
         <Link href={`/blog/${p.id}`} className={rowLink}>
           <div className="flex items-baseline justify-between gap-4">
-            <span className="font-medium transition-colors [@media(hover:hover)]:group-hover:text-primary">{str(p.title)}</span>
+            <span className="font-medium transition-[color,transform] duration-150 ease-out [@media(hover:hover)]:group-hover:translate-x-1 [@media(hover:hover)]:group-hover:text-primary motion-reduce:transform-none">{str(p.title)}</span>
             <Period value={formatDate(str(p.date))} />
           </div>
           {p.summary && <p className="mt-1 text-[0.95rem] leading-relaxed text-muted-foreground">{str(p.summary)}</p>}
@@ -126,7 +126,7 @@ export const ProjectList = ({ items }: { items: Item[] }) => (
           <Link href={`/work/${p.id}`} className={rowLink}>
             <div className="flex items-baseline justify-between gap-4">
               <span className="flex flex-wrap items-baseline gap-x-3">
-                <span className="font-medium transition-colors [@media(hover:hover)]:group-hover:text-primary">{str(p.title)}</span>
+                <span className="font-medium transition-[color,transform] duration-150 ease-out [@media(hover:hover)]:group-hover:translate-x-1 [@media(hover:hover)]:group-hover:text-primary motion-reduce:transform-none">{str(p.title)}</span>
                 {p.status === 'building' && <Building />}
               </span>
               <Period value={str(p.period)} />
@@ -156,7 +156,7 @@ export const ProjectGrid = ({ items }: { items: Item[] }) => (
         <Link href={`/work/${p.id}`} className={`${rowLink} h-full`}>
           <div className="flex items-baseline justify-between gap-3">
             <span className="flex flex-wrap items-baseline gap-x-2">
-              <span className="font-medium transition-colors [@media(hover:hover)]:group-hover:text-primary">{str(p.title)}</span>
+              <span className="font-medium transition-[color,transform] duration-150 ease-out [@media(hover:hover)]:group-hover:translate-x-1 [@media(hover:hover)]:group-hover:text-primary motion-reduce:transform-none">{str(p.title)}</span>
               {p.status === 'building' && <Building />}
             </span>
             <Period value={str(p.period)} />

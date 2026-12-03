@@ -3,6 +3,7 @@ import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import { GeistPixelSquare } from "geist/font/pixel";
 import { CommandPalette } from "@/components/CommandPalette";
+import { PointerGlow } from "@/components/PointerGlow";
 import { SiteHeader } from "@/components/SiteHeader";
 import { getProfile, getProjects, getSections } from "@/lib/data";
 import { firstName, str } from "@/lib/schema";
@@ -62,6 +63,7 @@ export default async function RootLayout({
         className={`${GeistSans.variable} ${GeistMono.variable} ${GeistPixelSquare.variable}`}
       >
         <div className="dot-grid" aria-hidden="true" />
+        <PointerGlow />
         <SiteHeader
           logo={firstName(profile.name)}
           // The header stays short: projects and the blog. Everything else is in the palette.

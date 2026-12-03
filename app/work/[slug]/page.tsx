@@ -50,13 +50,12 @@ export default async function ProjectPage({ params }: { params: Params }) {
       )}
       <p className="mt-4 max-w-prose text-lg leading-relaxed text-muted-foreground">{str(project.description)}</p>
 
-      <ul className="mt-8 flex flex-wrap gap-2">
-        {tech.map((t) => (
-          <li key={t} className="border border-border px-2 py-0.5 font-pixel text-xs">
-            {t.toLowerCase()}
-          </li>
-        ))}
-      </ul>
+      {tech.length > 0 && (
+        // Same `ls`-style line as the project lists.
+        <p className="mt-6 font-mono text-sm text-muted-foreground [word-spacing:0.6em]">
+          {tech.map((t) => t.toLowerCase().replace(/\s+/g, "-")).join(" ")}
+        </p>
+      )}
 
       {(github || demo) && (
         <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2">
