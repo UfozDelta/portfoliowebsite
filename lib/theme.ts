@@ -28,3 +28,6 @@ export function nextTheme(theme: Theme): Theme {
 
 /** Runs before first paint so a saved choice never flashes the wrong theme. */
 export const themeInitScript = `try{var t=localStorage.getItem('${KEY}');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}`
+
+/** Runs before paint: marks the page so the hero name can type itself once per session. */
+export const typingInitScript = `try{if(!sessionStorage.getItem("typed")&&matchMedia("(prefers-reduced-motion: no-preference)").matches)document.documentElement.setAttribute("data-typing","")}catch(e){}`

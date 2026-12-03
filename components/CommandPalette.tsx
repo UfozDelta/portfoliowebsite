@@ -11,6 +11,15 @@ interface Entry {
   run: () => void
   /** Keep the palette open after running, so the row can show feedback. */
   keepOpen?: boolean
+  /** Nothing to run: choosing this row does nothing. */
+  inert?: boolean
+}
+
+/** Result of a terminal-style command typed into the palette. */
+interface CommandResult {
+  output: string
+  run?: () => void
+  keepOpen?: boolean
 }
 
 interface PaletteProps {
@@ -21,6 +30,8 @@ interface PaletteProps {
   email: string
   links: Link[]
 }
+
+const COMMAND_WORDS = ['help', 'ls', 'cd', 'cat', 'pwd', 'whoami', 'echo', 'sudo', 'clear', 'exit']
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
@@ -69,7 +80,90 @@ export const CommandPalette = ({ projects, posts, sections, email, links }: Pale
     ]
   }, [router, projects, posts, sections, email, links])
 
-  const results = entries.filter((e) => e.label.toLowerCase().includes(query.toLowerCase()))
+  // Terminal commands. Pure: takes the text after "$" (or the whole query) and returns what to show.
+  const runCommand = (input: string): CommandResult => {
+    const trimmed = input.trim()
+    const [rawCmd = ''] = trimmed.split(/\s+/)
+    const cmd = rawCmd.toLowerCase()
+    const arg = trimmed.slice(rawCmd.length).trim()
+    if (!cmd) return { output: '' }
+
+    // Resolve a page name (already lowercased, prefix and trailing slash stripped) to a path.
+    const resolve = (x: string): string | undefined => {
+      if (x === 'whoami') return '/whoami'
+      if (x === 'contact') return '/#contact'
+      if (x === 'blog' || x === 'posts') return '/blog'
+      const section = sections.find((s) => s.label.toLowerCase() === x || s.href.endsWith(`#${x}`))
+      if (section) return section.href
+      const project = projects.find((p) => p.slug.toLowerCase() === x || x === `work/${p.slug.toLowerCase()}`)
+      if (project) return `/work/${project.slug}`
+      const post = posts.find((p) => p.id.toLowerCase() === x || x === `blog/${p.id.toLowerCase()}`)
+      if (post) return `/blog/${post.id}`
+      return undefined
+    }
+
+    switch (cmd) {
+      case 'help':
+        return { output: 'commands: ls, cd <place>, cat <page>, pwd, whoami, echo, sudo hire, clear, exit' }
+      case 'ls':
+        return { output: ['whoami', ...sections.map((s) => s.label.toLowerCase()), 'contact'].join('  ') }
+      case 'pwd':
+        return { output: typeof window === 'undefined' ? '' : window.location.pathname }
+      case 'whoami':
+        return { output: 'visitor. enter to read about me', run: () => router.push('/whoami') }
+      case 'echo':
+        return { output: arg }
+      case 'clear':
+        return { output: 'enter to clear', keepOpen: true, run: () => setQuery('') }
+      case 'exit':
+        return { output: 'enter to close', run: () => setOpen(false) }
+      case 'sudo': {
+        const who = arg.toLowerCase().split(/\s+/).join(' ')
+        if (who !== 'hire' && who !== 'hire me') return { output: 'nice try.' }
+        if (!email) return { output: 'permission granted.' }
+        return {
+          output: 'permission granted. enter to email',
+          run: () => {
+            window.location.href = `mailto:${email}`
+          },
+        }
+      }
+      case 'cd':
+      case 'cat': {
+        let x = arg.toLowerCase()
+        if (x === '~') x = ''
+        x = x.replace(/^~\//, '').replace(/^\//, '').replace(/\/$/, '')
+        if (cmd === 'cd' && (x === '' || arg === '..')) {
+          return { output: 'cd ~  (enter to go home)', run: () => router.push('/') }
+        }
+        if (!x) return { output: 'usage: cat <page>' }
+        const path = resolve(x)
+        if (!path) return { output: `${cmd}: ${x}: No such file or directory` }
+        return { output: `${cmd} ${x}  (enter to open)`, run: () => router.push(path) }
+      }
+      default:
+        return { output: `command not found: ${rawCmd}` }
+    }
+  }
+
+  // Command mode: first word is a known command, or the query starts with "$".
+  const trimmedQuery = query.trim()
+  const dollar = trimmedQuery.startsWith('$')
+  const commandInput = dollar ? trimmedQuery.slice(1).trim() : trimmedQuery
+  const firstWord = commandInput.split(/\s+/)[0].toLowerCase()
+  const commandResult = dollar || COMMAND_WORDS.includes(firstWord) ? runCommand(commandInput) : undefined
+
+  const results: Entry[] = commandResult
+    ? [
+        {
+          label: commandResult.output,
+          hint: commandResult.run ? 'enter' : '',
+          run: commandResult.run ?? (() => {}),
+          keepOpen: commandResult.keepOpen,
+          inert: !commandResult.run,
+        },
+      ]
+    : entries.filter((e) => e.label.toLowerCase().includes(query.toLowerCase()))
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -115,7 +209,7 @@ export const CommandPalette = ({ projects, posts, sections, email, links }: Pale
   if (!open) return null
 
   const choose = (entry?: Entry) => {
-    if (!entry) return
+    if (!entry || entry.inert) return
     if (!entry.keepOpen) setOpen(false)
     entry.run()
   }
@@ -161,7 +255,7 @@ export const CommandPalette = ({ projects, posts, sections, email, links }: Pale
                 e.preventDefault()
               }
             }}
-            placeholder="go to..."
+            placeholder="go to... (or type help)"
             aria-label="Search pages and projects"
             className="h-11 w-full bg-transparent text-base outline-none placeholder:text-muted-foreground"
             spellCheck={false}
@@ -177,14 +271,20 @@ export const CommandPalette = ({ projects, posts, sections, email, links }: Pale
               key={r.label}
               id={`palette-opt-${i}`}
               role="option"
-              aria-selected={i === index}
+              aria-selected={commandResult ? true : i === index}
               onMouseMove={() => i !== index && setIndex(i)}
               onClick={() => choose(r)}
               className={`flex cursor-pointer items-baseline justify-between gap-4 px-3 py-2 text-sm ${
-                i === index ? 'bg-primary text-primary-foreground' : ''
+                commandResult
+                  ? commandResult.run
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground'
+                  : i === index
+                    ? 'bg-primary text-primary-foreground'
+                    : ''
               }`}
             >
-              <span>{r.label}</span>
+              <span className={commandResult ? 'whitespace-pre-wrap font-mono text-sm' : undefined}>{r.label}</span>
               <span
                 className={`truncate font-pixel text-xs ${i === index ? '' : 'text-muted-foreground'}`}
                 aria-live={r.label === 'Copy email' ? 'polite' : undefined}

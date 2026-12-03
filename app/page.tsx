@@ -16,7 +16,7 @@ export default async function Home() {
   return (
     <Page>
       <section aria-labelledby="top">
-        <NameHeader id="top" name={profile.name} tagline={profile.tagline} time={false} rise />
+        <NameHeader id="top" name={profile.name} tagline={profile.tagline} time={false} rise typed />
         {intro && (
           <p className="rise mt-6 max-w-prose text-lg leading-relaxed" style={stagger(2)}>
             {intro}

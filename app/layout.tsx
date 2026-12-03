@@ -7,7 +7,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { getProfile, getProjects, getSections } from "@/lib/data";
 import { firstName, str } from "@/lib/schema";
 import { SITE_URL } from "@/lib/site";
-import { themeInitScript } from "@/lib/theme";
+import { themeInitScript, typingInitScript } from "@/lib/theme";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -54,6 +54,7 @@ export default async function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: typingInitScript }} />
         {/* Plain-text copy of the site for LLMs and agents. */}
         <link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt" />
       </head>

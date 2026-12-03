@@ -4,6 +4,7 @@
  */
 import Link from "next/link";
 import { LocalTime } from "@/components/LocalTime";
+import { TypedName } from "@/components/TypedName";
 
 const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
@@ -39,13 +40,15 @@ interface NameHeaderProps {
   time?: boolean;
   /** Play the entrance animation (see .rise in globals.css). */
   rise?: boolean;
+  /** Type the name out once per session (home page only). */
+  typed?: boolean;
 }
 
 /** Your name with the blinking cursor, and the tagline under it. */
-export const NameHeader = ({ name, tagline, id, time = true, rise = false }: NameHeaderProps) => (
+export const NameHeader = ({ name, tagline, id, time = true, rise = false, typed = false }: NameHeaderProps) => (
   <>
     <h1 id={id} className={`scroll-mt-20 text-3xl font-semibold tracking-tight sm:text-4xl ${rise ? "rise" : ""}`}>
-      {name}
+      {typed ? <TypedName name={name} /> : name}
       <span className="cursor" aria-hidden="true" />
     </h1>
     {tagline && (

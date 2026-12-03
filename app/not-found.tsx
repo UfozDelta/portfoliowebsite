@@ -1,18 +1,23 @@
-import Link from "next/link";
-import { link, Page } from "@/components/kit";
+import NotFoundTerminal from "@/components/NotFoundTerminal";
+import { Page } from "@/components/kit";
+import { getFirst, getProjects } from "@/lib/data";
+import { str } from "@/lib/schema";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const [projects, posts] = await Promise.all([getProjects(), getFirst("posts")]);
+
+  const places: { href: string; label: string }[] = [
+    { href: "/", label: "home" },
+    { href: "/whoami", label: "whoami" },
+    { href: "/blog", label: "blog" },
+    ...projects.map((p) => ({ href: `/work/${p.id}`, label: str(p.title) })),
+    ...(posts?.items ?? []).map((p) => ({ href: `/blog/${p.id}`, label: str(p.title) })),
+  ];
+
   return (
     <Page>
-      <p className="font-pixel text-sm text-muted-foreground">error 404</p>
-      <h1 className="mt-4 text-3xl font-semibold tracking-tight">Nothing at this address.</h1>
-      <p className="mt-4 text-muted-foreground">The page moved or never existed.</p>
-      <Link
-        href="/"
-        className={`mt-8 inline-block ${link}`}
-      >
-        Back to projects
-      </Link>
+      <h1 className="text-3xl font-semibold tracking-tight">No such page.</h1>
+      <NotFoundTerminal places={places} />
     </Page>
   );
 }

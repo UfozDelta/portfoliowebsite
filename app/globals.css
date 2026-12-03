@@ -177,3 +177,18 @@ html {
     animation: fade 200ms ease both;
   }
 }
+
+/*
+ * Hero name typing (components/TypedName.tsx). An inline script sets data-typing before paint on the
+ * first visit of a session, so the server-rendered name stays hidden until the typing starts.
+ * If JavaScript never runs, the name shows anyway after 1.2s.
+ */
+@keyframes typed-show {
+  to {
+    visibility: visible;
+  }
+}
+html[data-typing] .typed-text {
+  visibility: hidden;
+  animation: typed-show 0s 1.2s forwards;
+}
