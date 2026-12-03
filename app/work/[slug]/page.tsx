@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EditLink } from "@/components/EditLink";
+import { Building } from "@/components/Entries";
 import { BackLink, link, Page, PrevNext, Prose } from "@/components/kit";
 import { getProjects } from "@/lib/data";
 import { str, type Item } from "@/lib/schema";
@@ -38,12 +39,13 @@ export default async function ProjectPage({ params }: { params: Params }) {
 
   return (
     <Page>
-      <BackLink href={`/#${project.section}`}>back to projects</BackLink>
+      <BackLink href="/work">all projects</BackLink>
 
       <h1 className="mt-8 text-3xl font-semibold tracking-tight sm:text-4xl">{str(project.title)}</h1>
       {(project.period || project.status) && (
-        <p className="mt-2 text-sm text-muted-foreground">
-          {[project.period, project.status].filter(Boolean).join(" / ")}
+        <p className="mt-2 flex flex-wrap items-baseline gap-x-3 text-sm text-muted-foreground">
+          {project.period && <span className="tabular-nums">{str(project.period)}</span>}
+          {project.status === "building" ? <Building /> : project.status && <span>{str(project.status)}</span>}
         </p>
       )}
       <p className="mt-4 max-w-prose text-lg leading-relaxed text-muted-foreground">{str(project.description)}</p>

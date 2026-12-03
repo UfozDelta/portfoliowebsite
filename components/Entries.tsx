@@ -107,19 +107,41 @@ export const PostList = ({ items }: { items: Item[] }) => (
   </List>
 )
 
+/** Marks a project that is still being worked on: a small blue block, like a cursor at rest. */
+export const Building = () => (
+  <span className="inline-flex items-center gap-1.5 font-mono text-xs text-primary">
+    <span className="inline-block h-[0.55rem] w-[0.55rem] bg-primary" aria-hidden="true" />
+    building
+  </span>
+)
+
+const techList = (p: Item) => (Array.isArray(p.tech) ? p.tech : [])
+
 export const ProjectList = ({ items }: { items: Item[] }) => (
   <List>
-    {items.map((p) => (
-      <li key={p.id} className="border-b border-border">
-        <Link href={`/work/${p.id}`} className={rowLink}>
-          <div className="flex items-baseline justify-between gap-4">
-            <span className="font-medium transition-colors [@media(hover:hover)]:group-hover:text-primary">{str(p.title)}</span>
-            <Period value={str(p.period)} />
-          </div>
-          <p className="mt-1 text-[0.95rem] leading-relaxed text-muted-foreground">{str(p.description)}</p>
-        </Link>
-      </li>
-    ))}
+    {items.map((p) => {
+      const tech = techList(p)
+      return (
+        <li key={p.id} className="border-b border-border">
+          <Link href={`/work/${p.id}`} className={rowLink}>
+            <div className="flex items-baseline justify-between gap-4">
+              <span className="flex flex-wrap items-baseline gap-x-3">
+                <span className="font-medium transition-colors [@media(hover:hover)]:group-hover:text-primary">{str(p.title)}</span>
+                {p.status === 'building' && <Building />}
+              </span>
+              <Period value={str(p.period)} />
+            </div>
+            <p className="mt-1 text-[0.95rem] leading-relaxed text-muted-foreground">{str(p.description)}</p>
+            {tech.length > 0 && (
+              // Spaced like `ls` output rather than pills or dots.
+              <p className="mt-2 font-mono text-xs text-muted-foreground [word-spacing:0.6em]">
+                {tech.map((t) => t.toLowerCase().replace(/\s+/g, '-')).join(' ')}
+              </p>
+            )}
+          </Link>
+        </li>
+      )
+    })}
   </List>
 )
 

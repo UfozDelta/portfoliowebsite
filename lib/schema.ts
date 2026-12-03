@@ -102,7 +102,8 @@ export const layouts: Record<LayoutKey, LayoutDef> = {
       { name: "github", label: "repo link (optional)", type: "url", max: 300 },
       { name: "demo", label: "live demo link (optional)", type: "url", max: 300 },
       { name: "period", label: "dates, optional (for example Jun to Aug 2025, or 2025)", type: "text", max: 40 },
-      { name: "status", label: "status (optional)", type: "select", options: ["live", "archived"], max: 10 },
+      { name: "status", label: "status (optional)", type: "select", options: ["building", "live", "archived"], max: 10 },
+      { name: "featured", label: "show on the home page", type: "select", options: ["yes"], max: 3 },
       { name: "body", label: "write-up (plain text, blank line between paragraphs)", type: "textarea", max: 20000 },
     ],
   },
@@ -363,3 +364,6 @@ export const str = (value: Value) => (value === undefined ? "" : Array.isArray(v
 
 /** "maksym" from "Maksym Syagrovskyy", used for the small header logo. */
 export const firstName = (name: string) => name.split(/\s+/)[0]?.toLowerCase() ?? ""
+
+/** Projects marked "show on the home page". */
+export const isFeatured = (i: Item) => i.featured === "yes"
