@@ -39,7 +39,7 @@ export default async function ProjectPage({ params }: { params: Params }) {
 
   return (
     <Page>
-      <BackLink href="/work">all projects</BackLink>
+      <BackLink href={`/#${project.section}`}>back to projects</BackLink>
 
       <h1 className="mt-8 text-3xl font-semibold tracking-tight sm:text-4xl">{str(project.title)}</h1>
       {(project.period || project.status) && (

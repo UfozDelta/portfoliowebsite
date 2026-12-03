@@ -145,7 +145,30 @@ export const ProjectList = ({ items }: { items: Item[] }) => (
   </List>
 )
 
-export const FactList = ({ items }: { items: Item[] }) => (
+/**
+ * The rest of the projects, two to a row on wider screens: title, dates and the one-liner,
+ * kept short so the whole list stays on the home page.
+ */
+export const ProjectGrid = ({ items }: { items: Item[] }) => (
+  <ul className="grid border-t border-border sm:grid-cols-2 sm:gap-x-8">
+    {items.map((p) => (
+      <li key={p.id} className="border-b border-border">
+        <Link href={`/work/${p.id}`} className={`${rowLink} h-full`}>
+          <div className="flex items-baseline justify-between gap-3">
+            <span className="flex flex-wrap items-baseline gap-x-2">
+              <span className="font-medium transition-colors [@media(hover:hover)]:group-hover:text-primary">{str(p.title)}</span>
+              {p.status === 'building' && <Building />}
+            </span>
+            <Period value={str(p.period)} />
+          </div>
+          <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{str(p.description)}</p>
+        </Link>
+      </li>
+    ))}
+  </ul>
+)
+
+export const FactList =({ items }: { items: Item[] }) => (
   <dl className="border-t border-border">
     {items.map((f) => (
       <div key={f.id} className="grid gap-1 border-b border-border py-3 sm:grid-cols-[9rem_1fr] sm:gap-4">

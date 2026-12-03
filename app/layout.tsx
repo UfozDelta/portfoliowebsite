@@ -40,7 +40,7 @@ export default async function RootLayout({
   // Sections marked for the menu that have something to show, in page order.
   const menu = sections
     .filter((s) => s.menu && s.items.length > 0)
-    .map((s) => ({ label: s.title, href: s.layout === "posts" ? "/blog" : s.layout === "projects" ? "/work" : `/#${s.key}`, layout: s.layout }));
+    .map((s) => ({ label: s.title, href: s.layout === "posts" ? "/blog" : `/#${s.key}`, layout: s.layout }));
 
   const personJsonLd = {
     "@context": "https://schema.org",
